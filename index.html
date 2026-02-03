@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>血糖紅綠燈檢測儀表板</title>
+   <style>
+       /* * 基礎設定與變數
+        * Main Color: #78bf22 (Green)
+        * Secondary: #FAA0BE (Pink)
+        * Accent: #d2672d (Dark Orange)
+        */
+       :root {
+           --primary-color: #78bf22;
+           --secondary-color: #FAA0BE;
+           --accent-color: #d2672d;
+           --danger-color: #ff4d4d;
+           --bg-color: #f9fbf7;
+           --text-color: #333;
+           --card-shadow: 0 10px 25px rgba(120, 191, 34, 0.15);
+       }
+
+
+       * {
+           box-sizing: border-box;
+           margin: 0;
+           padding: 0;
+           font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+       }
+
+
+       body {
+           background-color: transparent; /* 為了 iframe 設計，背景透明或由外部決定 */
+           color: var(--text-color);
+           display: flex;
+           justify-content: center;
+           align-items: center;
+           min-height: 100vh;
+           padding: 20px 10px;
+       }
+
+
+       .container {
+           background-color: #fff;
+           width: 100%;
+           max-width: 480px; /* 手機優先的寬度 */
+           border-radius: 20px;
+           box-shadow: var(--card-shadow);
+           padding: 25px;
+           text-align: center;
+           position: relative;
+           overflow: hidden;
+           border-top: 8px solid var(--primary-color);
+       }
+
+
+       /* Logo 區域 */
+       .logo-area {
+           margin-bottom: 20px;
+       }
+       .logo-area img {
+           max-height: 40px;
+           width: auto;
+       }
+
+
+       /* 標題樣式 (不使用 h2) */
+       .app-title {
+           font-size: 1.5rem;
+           font-weight: 700;
+           color: var(--accent-color);
+           margin-bottom: 5px;
+       }
+       .app-subtitle {
+           font-size: 0.9rem;
+           color: #666;
+           margin-bottom: 25px;
+       }
+
+
+       /* 表單區域 */
+       .input-group {
+           margin-bottom: 20px;
+           text-align: left;
+       }
+
+
+       .input-group label {
+           display: block;
+           font-size: 0.95rem;
+           font-weight: 600;
+           color: #555;
+           margin-bottom: 8px;
+       }
+      
+       .input-wrapper {
+           position: relative;
+           display: flex;
+           align-items: center;
+       }
+
+
+       .input-wrapper input {
+           width: 100%;
+           padding: 12px 15px;
+           border: 2px solid #eee;
+           border-radius: 10px;
+           font-size: 1rem;
+           transition: all 0.3s ease;
+           outline: none;
+       }
+
+
+       .input-wrapper input:focus {
+           border-color: var(--primary-color);
+           box-shadow: 0 0 0 3px rgba(120, 191, 34, 0.2);
+       }
+
+
+       .unit {
+           position: absolute;
+           right: 15px;
+           color: #999;
+           font-size: 0.85rem;
+           pointer-events: none;
+       }
+
+
+       /* 按鈕樣式 */
+       .btn-check {
+           background: linear-gradient(135deg, var(--primary-color), #6aa81e);
+           color: white;
+           border: none;
+           padding: 15px 30px;
+           width: 100%;
+           border-radius: 50px;
+           font-size: 1.1rem;
+           font-weight: bold;
+           cursor: pointer;
+           transition: transform 0.2s, box-shadow 0.2s;
+           box-shadow: 0 5px 15px rgba(120, 191, 34, 0.4);
+           margin-top: 10px;
+       }
+
+
+       .btn-check:hover {
+           transform: translateY(-2px);
+           box-shadow: 0 8px 20px rgba(120, 191, 34, 0.5);
+       }
+
+
+       .btn-check:active {
+           transform: translateY(1px);
+       }
+
+
+       /* 結果顯示區 (儀表板) */
+       #result-section {
+           margin-top: 30px;
+           display: none; /* 預設隱藏 */
+           animation: fadeIn 0.5s ease;
+       }
+
+
+       canvas {
+           width: 100%;
+           max-width: 300px;
+           height: auto;
+       }
+
+
+       .result-text-box {
+           margin-top: -30px; /* 拉近與儀表板的距離 */
+           padding: 15px;
+           border-radius: 12px;
+           background-color: #f8f8f8;
+           border-left: 5px solid #ccc;
+           text-align: left;
+       }
+
+
+       .result-title {
+           font-size: 1.2rem;
+           font-weight: bold;
+           margin-bottom: 5px;
+       }
+
+
+       .result-desc {
+           font-size: 0.9rem;
+           color: #555;
+           line-height: 1.5;
+       }
+
+
+       .badge {
+           display: inline-block;
+           padding: 4px 10px;
+           border-radius: 20px;
+           color: white;
+           font-size: 0.8rem;
+           margin-bottom: 10px;
+       }
+
+
+       /* 頁尾版權 */
+       .footer {
+           margin-top: 30px;
+           font-size: 0.75rem;
+           color: #999;
+           border-top: 1px solid #eee;
+           padding-top: 15px;
+       }
+       .footer a {
+           color: var(--accent-color);
+           text-decoration: none;
+           font-weight: bold;
+       }
+
+
+       /* 動畫 */
+       @keyframes fadeIn {
+           from { opacity: 0; transform: translateY(10px); }
+           to { opacity: 1; transform: translateY(0); }
+       }
+
+
+       /* 手機版優化 */
+       @media (max-width: 360px) {
+           .container { padding: 15px; }
+           .app-title { font-size: 1.3rem; }
+           .btn-check { padding: 12px; }
+       }
+   </style>
+</head>
+<body>
+
+
+<div class="container">
+   <div class="logo-area">
+       <a href="https://edh.tw/" target="_blank">
+           <img src="https://media-edh-cdn.h2u.io/image/article/default/w7cymNTKDuTpRSVpyfmx45eU8lr1lbxuGYWpBCO3.png" alt="早安健康 Logo">
+       </a>
+   </div>
+
+
+   <div class="app-title">血糖紅綠燈檢測儀</div>
+   <div class="app-subtitle">輸入任一數值，立即掌握健康狀態</div>
+
+
+   <div class="input-form">
+       <!-- 輸入 HbA1c -->
+       <div class="input-group">
+           <label for="hba1c">糖化血色素 (HbA1c)</label>
+           <div class="input-wrapper">
+               <input type="number" id="hba1c" placeholder="例如：5.7" step="0.1" inputmode="decimal">
+               <span class="unit">%</span>
+           </div>
+       </div>
+
+
+       <!-- 輸入 空腹血糖 -->
+       <div class="input-group">
+           <label for="fpg">空腹血糖 (Fasting Glucose)</label>
+           <div class="input-wrapper">
+               <input type="number" id="fpg" placeholder="例如：100" inputmode="numeric">
+               <span class="unit">mg/dL</span>
+           </div>
+       </div>
+
+
+       <!-- 輸入 OGTT (選填) -->
+       <div class="input-group">
+           <label for="ogtt">口服葡萄糖耐受 (OGTT) <small style="color:#999; font-weight:normal">(選填)</small></label>
+           <div class="input-wrapper">
+               <input type="number" id="ogtt" placeholder="餐後2小時數值" inputmode="numeric">
+               <span class="unit">mg/dL</span>
+           </div>
+       </div>
+
+
+       <button class="btn-check" onclick="calculateStatus()">開始檢測</button>
+   </div>
+
+
+   <!-- 結果區 -->
+   <div id="result-section">
+       <canvas id="gaugeCanvas" width="400" height="250"></canvas>
+       <div class="result-text-box" id="resultBox">
+           <span id="resultBadge" class="badge">檢測結果</span>
+           <div id="resultTitle" class="result-title">--</div>
+           <div id="resultDesc" class="result-desc">--</div>
+       </div>
+   </div>
+
+
+   <div class="footer">
+       此工具由 <a href="https://edh.tw/" target="_blank">早安健康內容部</a> 開發<br>
+       結果僅供參考，詳細診斷請諮詢專業醫師
+   </div>
+</div>
+
+
+<script>
+   // 繪圖變數
+   const canvas = document.getElementById('gaugeCanvas');
+   const ctx = canvas.getContext('2d');
+   let currentScore = 0; // 當前指針位置 (0-100)
+   let targetScore = 0;  // 目標指針位置
+   let animationId = null;
+
+
+   // 狀態定義
+   const STATUS = {
+       NORMAL: {
+           color: '#78bf22',
+           text: '綠燈：血糖正常',
+           desc: '恭喜！請繼續保持良好的生活習慣，維持均衡飲食與規律運動。',
+           score: 15 // 指針位置
+       },
+       PREDIABETES: {
+           color: '#d2672d', // 使用品牌深橘色
+           text: '黃燈：糖尿病前期',
+           desc: '注意！這是逆轉的黃金期。立即執行 FEED_ATOMS 計畫，減重 5% 可大幅降低風險。',
+           score: 50 // 指針位置
+       },
+       DIABETES: {
+           color: '#ff4d4d', // 紅色
+           text: '紅燈：糖尿病風險',
+           desc: '警示！數值已達糖尿病診斷標準。請務必盡快前往新陳代謝科諮詢醫師。',
+           score: 85 // 指針位置
+       }
+   };
+
+
+   function calculateStatus() {
+       const hba1c = parseFloat(document.getElementById('hba1c').value);
+       const fpg = parseFloat(document.getElementById('fpg').value);
+       const ogtt = parseFloat(document.getElementById('ogtt').value);
+
+
+       if (isNaN(hba1c) && isNaN(fpg) && isNaN(ogtt)) {
+           alert("請至少輸入一項數值");
+           return;
+       }
+
+
+       let status = STATUS.NORMAL;
+
+
+       // 判斷邏輯 (優先級：糖尿病 > 前期 > 正常)
+       // 糖尿病標準
+       const isDiabetes = (hba1c >= 6.5) || (fpg >= 126) || (ogtt >= 200);
+       // 前期標準
+       const isPre = (hba1c >= 5.7 && hba1c <= 6.4) || (fpg >= 100 && fpg <= 125) || (ogtt >= 140 && ogtt <= 199);
+
+
+       if (isDiabetes) {
+           status = STATUS.DIABETES;
+       } else if (isPre) {
+           status = STATUS.PREDIABETES;
+       } else {
+           // 如果輸入了數值但未達前期標準，則為正常
+           status = STATUS.NORMAL;
+       }
+
+
+       showResult(status);
+   }
+
+
+   function showResult(statusObj) {
+       const resultSec = document.getElementById('result-section');
+       const resultBox = document.getElementById('resultBox');
+       const resultTitle = document.getElementById('resultTitle');
+       const resultDesc = document.getElementById('resultDesc');
+       const resultBadge = document.getElementById('resultBadge');
+
+
+       // 顯示區塊
+       resultSec.style.display = 'block';
+      
+       // 更新文字
+       resultTitle.textContent = statusObj.text;
+       resultTitle.style.color = statusObj.color;
+       resultDesc.textContent = statusObj.desc;
+      
+       // 更新樣式
+       resultBox.style.borderLeftColor = statusObj.color;
+       resultBadge.style.backgroundColor = statusObj.color;
+
+
+       // 觸發儀表板動畫
+       targetScore = statusObj.score;
+       animateGauge();
+      
+       // 自動捲動到結果
+       resultSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+   }
+
+
+   // 繪製儀表板
+   function drawGauge(score) {
+       const width = canvas.width;
+       const height = canvas.height;
+       const centerX = width / 2;
+       const centerY = height - 40;
+       const radius = 140;
+
+
+       ctx.clearRect(0, 0, width, height);
+
+
+       // 1. 繪製背景弧線 (分三段：綠、黃、紅)
+       const startAngle = Math.PI;
+       const endAngle = 0; // 實際上是 2 * Math.PI，但只畫上半圓
+      
+       // 綠區 (正常)
+       ctx.beginPath();
+       ctx.arc(centerX, centerY, radius, Math.PI, Math.PI + (Math.PI / 3));
+       ctx.lineWidth = 25;
+       ctx.strokeStyle = '#78bf22'; // 品牌綠
+       ctx.stroke();
+
+
+       // 黃區 (前期) - 使用品牌深橘色
+       ctx.beginPath();
+       ctx.arc(centerX, centerY, radius, Math.PI + (Math.PI / 3), Math.PI + (2 * Math.PI / 3));
+       ctx.lineWidth = 25;
+       ctx.strokeStyle = '#FAA0BE'; // 品牌粉紅 (輔色) 作為過渡，或直接用橘色
+       // 為了符合紅綠燈直覺，這裡調整為橘色系，但帶一點粉感
+       ctx.strokeStyle = '#d2672d';
+       ctx.stroke();
+
+
+       // 紅區 (糖尿病)
+       ctx.beginPath();
+       ctx.arc(centerX, centerY, radius, Math.PI + (2 * Math.PI / 3), 0);
+       ctx.lineWidth = 25;
+       ctx.strokeStyle = '#ff4d4d';
+       ctx.stroke();
+
+
+       // 2. 繪製刻度文字
+       ctx.fillStyle = '#999';
+       ctx.font = '14px Arial';
+       ctx.textAlign = 'center';
+       ctx.fillText('正常', centerX - 110, centerY - 60);
+       ctx.fillText('前期', centerX, centerY - 160);
+       ctx.fillText('風險', centerX + 110, centerY - 60);
+
+
+       // 3. 繪製指針
+       // score 0-100 對應 Math.PI 到 0
+       const angle = Math.PI + (score / 100) * Math.PI;
+       const needleLen = radius - 10;
+      
+       ctx.save();
+       ctx.translate(centerX, centerY);
+       ctx.rotate(angle);
+
+
+       // 指針本體
+       ctx.beginPath();
+       ctx.moveTo(0, -5);
+       ctx.lineTo(needleLen, 0);
+       ctx.lineTo(0, 5);
+       ctx.fillStyle = '#333';
+       ctx.fill();
+      
+       // 指針中心圓點
+       ctx.beginPath();
+       ctx.arc(0, 0, 8, 0, Math.PI * 2);
+       ctx.fillStyle = '#333';
+       ctx.fill();
+
+
+       ctx.restore();
+   }
+
+
+   function animateGauge() {
+       if (animationId) cancelAnimationFrame(animationId);
+
+
+       function loop() {
+           // 緩動效果
+           const diff = targetScore - currentScore;
+           if (Math.abs(diff) < 0.5) {
+               currentScore = targetScore;
+               drawGauge(currentScore);
+               return;
+           }
+          
+           currentScore += diff * 0.08; // 速度係數
+           drawGauge(currentScore);
+           animationId = requestAnimationFrame(loop);
+       }
+       loop();
+   }
+
+
+   // 初始化繪製空儀表板
+   drawGauge(0);
+
+
+</script>
+
+
+</body>
+</html>
